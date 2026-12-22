@@ -51,7 +51,7 @@ describe("PKCE, against the Python implementation", () => {
   });
 
   it("generates serials of the shape Amazon accepts", () => {
-    assert.match(buildDeviceSerial(), /^[0-9A-F]{32}$/);
+    assert.match(buildDeviceSerial(), /^[A-Za-z0-9]{40}$/);
   });
 });
 

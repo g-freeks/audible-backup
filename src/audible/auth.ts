@@ -3,6 +3,7 @@ import * as path from "node:path";
 import { createSign } from "node:crypto";
 import { getLocale, type Locale } from "./locale.ts";
 import type { Registration } from "./login.ts";
+import { APP_VERSION } from "./device.ts";
 
 /**
  * The credentials a registered device holds, and how requests are signed
@@ -181,7 +182,7 @@ export class Authenticator {
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
         app_name: "Audible",
-        app_version: "3.56.2",
+        app_version: APP_VERSION,
         source_token: this.data.refresh_token,
         requested_token_type: "access_token",
         source_token_type: "refresh_token",

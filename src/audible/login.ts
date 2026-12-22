@@ -1,5 +1,6 @@
-import { randomBytes, randomUUID, createHash } from "node:crypto";
+import { randomBytes, randomInt, createHash } from "node:crypto";
 import type { Locale } from "./locale.ts";
+import { APP_VERSION, DEVICE_TYPE, OS_VERSION, SOFTWARE_VERSION } from "./device.ts";
 
 /**
  * Signing in to Audible, without ever seeing the password.
@@ -9,13 +10,10 @@ import type { Locale } from "./locale.ts";
  * authorization code. Exchanging that code registers a "device" and returns
  * the long-lived credentials the API needs.
  *
- * Ported from the `audible` Python package (login.py, register.py). The
- * constants below are that package's, and are what makes Audible treat this as
- * an iPhone app; they are not arbitrary.
+ * Ported from the `audible` Python package (login.py, register.py). The device
+ * profile constants (device.ts) are that package's, and are what makes Audible
+ * treat this as an iPhone app; they are not arbitrary.
  */
-
-const DEVICE_TYPE = "A2CZJZGLK2JJVM";
-const APP_VERSION = "3.56.2";
 
 function base64url(buffer: Buffer): string {
   return buffer.toString("base64url");
@@ -31,8 +29,14 @@ export function createCodeChallenge(verifier: Buffer): string {
   return base64url(createHash("sha256").update(verifier).digest());
 }
 
+const SERIAL_ALPHABET =
+  "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+
+/** A fresh 40-character alphanumeric serial, the shape the iOS app uses. */
 export function buildDeviceSerial(): string {
-  return randomUUID().replace(/-/g, "").toUpperCase();
+  let serial = "";
+  for (let i = 0; i < 40; i++) serial += SERIAL_ALPHABET[randomInt(SERIAL_ALPHABET.length)];
+  return serial;
 }
 
 /** The serial and device type, hex-encoded — Amazon's "device:" client id. */
@@ -135,8 +139,8 @@ export async function register(
       device_type: DEVICE_TYPE,
       device_name:
         "%FIRST_NAME%%FIRST_NAME_POSSESSIVE_STRING%%DUPE_STRATEGY_1ST%Audible for iPhone",
-      os_version: "15.0.0",
-      software_version: "35602678",
+      os_version: OS_VERSION,
+      software_version: SOFTWARE_VERSION,
       device_model: "iPhone",
       app_name: "Audible",
     },
