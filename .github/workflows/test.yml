@@ -1,7 +1,12 @@
 name: ci
 
+# Pushes to main and version tags (which publish the image) plus pull
+# requests. A plain `push:` would also fire for every PR branch push, running
+# the whole suite twice per commit for the same result.
 on:
   push:
+    branches: [main]
+    tags: ['v*']
   pull_request:
 
 jobs:
@@ -24,6 +29,16 @@ jobs:
   # timing) are exactly what a Chromium-only suite would miss.
   ui:
     runs-on: ubuntu-latest
+    # Playwright's own image has the browsers and every system library they
+    # need already installed. `playwright install --with-deps` instead pulls
+    # ~100 packages (GStreamer, codecs, fonts) through the runner's Ubuntu
+    # mirror on every run, and when that mirror is slow the WebKit job took
+    # 20+ minutes in that one step. The tag must match playwright-core's
+    # version in package-lock.json; test/ci.test.ts fails if it drifts.
+    container:
+      image: mcr.microsoft.com/playwright:v1.62.1-noble
+    # A run is about a minute; anything near this is hung, not slow.
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -34,9 +49,13 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      # The fake Audible helper the sign-in tests spawn is a Python script,
+      # and the image ships no Python. setup-python fetches a prebuilt one
+      # rather than going back through apt.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.x'
       - run: npm ci
-      - name: Install ${{ matrix.browser }} matching playwright-core
-        run: npx --yes playwright@$(node -p "require('playwright-core/package.json').version") install --with-deps ${{ matrix.browser }}
       - run: npm run test:ui
         env:
           BROWSER: ${{ matrix.browser }}
